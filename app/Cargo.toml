@@ -1,0 +1,23 @@
+[package]
+name = "seqfu-trace-view"
+version = "0.1.0"
+edition = "2021"
+description = "SeqFu Trace View — a modern, fast chromatogram and DNA sequence viewer"
+
+[package.metadata.bundle]
+name = "SeqFu Trace View"
+identifier = "org.seqfu.trace-view"
+icon = ["assets/AppIcon.icns", "assets/icon.png"]
+
+[dependencies]
+eframe = "0.31"
+egui = "0.31"
+image = { version = "0.25", default-features = false, features = ["png"] }
+rfd = "0.15"
+winit = "0.30"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

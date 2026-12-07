@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+
+# Rust build output
+/app/target/
+/app/shots/
+
+# Craft Anything workspace scaffolding / build artifacts
+build-activity.log
+craft.json
+feed.json
+transcript.json
+usage.json
+capture/
+checks/
+inbox/
+pinned/
+investigation.cany/
+attachments/
+reference/
