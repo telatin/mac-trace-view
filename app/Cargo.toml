@@ -1,6 +1,6 @@
 [package]
 name = "seqfu-trace-view"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "SeqFu Trace View — a modern, fast chromatogram and DNA sequence viewer"
 
