@@ -2,3 +2,6 @@
 /shots/
 *.png
 .DS_Store
+
+# Bundled app assets are compiled in via include_bytes! and must be tracked
+!assets/*.png
