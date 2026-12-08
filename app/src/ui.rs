@@ -373,18 +373,18 @@ impl StudioApp {
         );
 
         egui::TopBottomPanel::top("project_summary")
-            .exact_height(84.0)
+            .exact_height(86.0)
             .frame(
                 egui::Frame::NONE
                     .fill(palette.canvas_alt)
-                    .inner_margin(Margin::symmetric(24.0, 12.0)),
+                    .inner_margin(Margin::symmetric(24.0, 11.0)),
             )
             .show(ctx, |ui| {
                 let row_rect = ui.max_rect();
-                let card_w = 162.0;
+                let card_w = 184.0;
                 let card_gap = 10.0;
                 let cards_total_w = card_w * 3.0 + card_gap * 2.0;
-                let right_start = (row_rect.right() - cards_total_w).max(row_rect.left() + 320.0);
+                let right_start = (row_rect.right() - cards_total_w).max(row_rect.left() + 300.0);
                 let left_rect = Rect::from_min_max(
                     row_rect.min,
                     Pos2::new(
@@ -455,11 +455,19 @@ impl StudioApp {
                 let metrics = [
                     (
                         "PEAK SIGNAL",
-                        if signal_ok { "Balanced" } else { "—" }.to_owned(),
-                        if self.auto_y_scale {
-                            "Auto Y-Scale"
+                        if signal_ok {
+                            if self.auto_y_scale {
+                                "Auto Y".to_owned()
+                            } else {
+                                format!("{:.1}× Y", self.y_scale)
+                            }
                         } else {
-                            "Uniform Y-Scale"
+                            "—".to_owned()
+                        },
+                        if self.auto_y_scale {
+                            "Adaptive scale"
+                        } else {
+                            "Uniform scale"
                         },
                         signal_ok,
                     ),
@@ -3326,12 +3334,15 @@ fn draw_metric_card(
         StrokeKind::Inside,
     );
 
-    let left_x = rect.left() + 13.0;
-    painter.text(
-        Pos2::new(left_x, rect.top() + 8.0),
+    let card_painter = painter.with_clip_rect(rect.shrink(4.0));
+    let left_x = rect.left() + 12.0;
+    let right_x = rect.right() - 12.0;
+
+    card_painter.text(
+        Pos2::new(left_x, rect.top() + 7.5),
         Align2::LEFT_TOP,
         title,
-        FontId::proportional(9.0),
+        FontId::proportional(8.8),
         palette.muted,
     );
 
@@ -3340,23 +3351,49 @@ fn draw_metric_card(
     } else {
         palette.muted
     };
-    let mid_y = rect.center().y + 2.0;
-    painter.circle_filled(Pos2::new(left_x + 3.5, mid_y), 3.2, dot_color);
-    painter.text(
-        Pos2::new(left_x + 12.0, mid_y),
-        Align2::LEFT_CENTER,
-        value,
-        FontId::monospace(16.5),
+    let val_galley = card_painter.layout_no_wrap(
+        value.to_owned(),
+        FontId::monospace(15.5),
         palette.text,
     );
-
-    painter.text(
-        Pos2::new(rect.right() - 12.0, mid_y),
-        Align2::RIGHT_CENTER,
-        subtitle,
+    let sub_galley = card_painter.layout_no_wrap(
+        subtitle.to_owned(),
         FontId::proportional(10.0),
         palette.secondary,
     );
+
+    let value_start_x = left_x + 11.0;
+    let available_row_w = (right_x - value_start_x).max(20.0);
+
+    // Place value + subtitle side by side when there is comfortable breathing room;
+    // otherwise stack subtitle cleanly beneath the value so labels can never collide.
+    if val_galley.size().x + sub_galley.size().x + 12.0 <= available_row_w {
+        let mid_y = rect.bottom() - 19.0;
+        card_painter.circle_filled(Pos2::new(left_x + 3.5, mid_y), 3.1, dot_color);
+        card_painter.galley(
+            Pos2::new(value_start_x, mid_y - val_galley.size().y * 0.5),
+            val_galley,
+            palette.text,
+        );
+        card_painter.galley(
+            Pos2::new(right_x - sub_galley.size().x, mid_y - sub_galley.size().y * 0.5),
+            sub_galley,
+            palette.secondary,
+        );
+    } else {
+        let val_y = rect.top() + 31.0;
+        card_painter.circle_filled(Pos2::new(left_x + 3.5, val_y), 3.1, dot_color);
+        card_painter.galley(
+            Pos2::new(value_start_x, val_y - val_galley.size().y * 0.5),
+            val_galley,
+            palette.text,
+        );
+        card_painter.galley(
+            Pos2::new(value_start_x, rect.bottom() - sub_galley.size().y - 5.5),
+            sub_galley,
+            palette.secondary,
+        );
+    }
 }
 
 fn section_title(ui: &mut egui::Ui, text: &str, palette: &Palette) {
