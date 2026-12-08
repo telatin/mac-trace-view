@@ -1,0 +1,104 @@
+name: Release builds
+
+# Build a Windows .exe and a universal macOS .dmg, then attach both to the
+# GitHub Release that triggered the run.
+#
+# To cut a release: push a tag (e.g. `git tag v0.1.0 && git push origin v0.1.0`),
+# then publish a Release for that tag in the GitHub UI (or with `gh release create`).
+# Publishing fires the `release: published` event below.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+
+      - name: Build
+        working-directory: app
+        run: cargo build --release --locked
+
+      - name: Stage executable
+        working-directory: app
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          cp target/release/seqfu-trace-view.exe \
+             "SeqFu-Trace-View-${TAG}-Windows-x86_64.exe"
+
+      - name: Attach to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: app/SeqFu-Trace-View-*-Windows-x86_64.exe
+          fail_on_unmatched_files: true
+
+  macos:
+    name: macOS (.dmg, universal)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+
+      - name: Build (Intel + Apple Silicon)
+        working-directory: app
+        run: |
+          set -euo pipefail
+          cargo build --release --locked --target x86_64-apple-darwin
+          cargo build --release --locked --target aarch64-apple-darwin
+
+      - name: Assemble universal .app and .dmg
+        working-directory: app
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          BIN="seqfu-trace-view"
+          APP="SeqFu Trace View.app"
+          STAGE="dist/dmg"
+
+          rm -rf dist
+          mkdir -p "$STAGE/$APP/Contents/MacOS" "$STAGE/$APP/Contents/Resources"
+
+          # Fuse the two arch builds into one universal binary.
+          lipo -create -output "$STAGE/$APP/Contents/MacOS/$BIN" \
+            "target/x86_64-apple-darwin/release/$BIN" \
+            "target/aarch64-apple-darwin/release/$BIN"
+          chmod +x "$STAGE/$APP/Contents/MacOS/$BIN"
+
+          cp assets/AppIcon.icns "$STAGE/$APP/Contents/Resources/AppIcon.icns"
+          sed "s/__VERSION__/${VERSION}/g" packaging/macos/Info.plist \
+            > "$STAGE/$APP/Contents/Info.plist"
+
+          # Drag-to-install layout.
+          ln -s /Applications "$STAGE/Applications"
+
+          hdiutil create -volname "SeqFu Trace View" \
+            -srcfolder "$STAGE" -ov -format UDZO \
+            "SeqFu-Trace-View-${TAG}-macOS-universal.dmg"
+
+      - name: Attach to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: app/SeqFu-Trace-View-*-macOS-universal.dmg
+          fail_on_unmatched_files: true
