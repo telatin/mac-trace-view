@@ -3351,11 +3351,8 @@ fn draw_metric_card(
     } else {
         palette.muted
     };
-    let val_galley = card_painter.layout_no_wrap(
-        value.to_owned(),
-        FontId::monospace(15.5),
-        palette.text,
-    );
+    let val_galley =
+        card_painter.layout_no_wrap(value.to_owned(), FontId::monospace(15.5), palette.text);
     let sub_galley = card_painter.layout_no_wrap(
         subtitle.to_owned(),
         FontId::proportional(10.0),
@@ -3376,7 +3373,10 @@ fn draw_metric_card(
             palette.text,
         );
         card_painter.galley(
-            Pos2::new(right_x - sub_galley.size().x, mid_y - sub_galley.size().y * 0.5),
+            Pos2::new(
+                right_x - sub_galley.size().x,
+                mid_y - sub_galley.size().y * 0.5,
+            ),
             sub_galley,
             palette.secondary,
         );
